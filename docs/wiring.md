@@ -20,6 +20,24 @@ All components connect to the NodeMCU using the following pin assignments. Ensur
 - Power supply is stable (use 3.3V from NodeMCU)
 - Wiring is secure and connections are correct
 
+### Onboard Button (FLASH Button)
+
+| Component | NodeMCU Pin | GPIO | Signal |
+|-----------|------------|------|--------|
+| FLASH Button | D3 | GPIO0 | Active LOW |
+
+**Usage:**
+- **No external wiring required!** The button is built into the NodeMCU board.
+- Located near the USB port on the board (usually labeled "FLASH" or "Boot")
+- Used for item selection while the device is running
+- **Active LOW:** Button pulls GPIO0 to ground when pressed
+- **Internal pullup:** Already enabled in firmware via `INPUT_PULLUP`
+- Each press cycles through food items and triggers buzzer feedback
+
+**Debouncing:**
+- Hardware debounce: 20ms
+- Software debounce: 300ms between consecutive presses
+
 ### DHT11 Temperature/Humidity Sensor
 
 | Component | NodeMCU Pin | GPIO | Signal |
@@ -32,27 +50,6 @@ All components connect to the NodeMCU using the following pin assignments. Ensur
 - DHT11 requires a 10kΩ pull-up resistor between DATA and VCC (usually built-in on modules)
 - Reading interval is ~5 seconds to avoid overheating the sensor
 - Invalid readings are gracefully handled; the sensor state is updated only on successful reads
-
-### LEDs with Current-Limiting Resistors
-
-Use **330Ω resistors** in series with each LED (bare 3-5mm LEDs). Connect the resistor between the GPIO pin and the LED anode (+), and the LED cathode (-) to GND.
-
-| LED | NodeMCU Pin | GPIO | Circuit |
-|-----|------------|------|---------|
-| Red | D7 | GPIO13 | GPIO13 → 330Ω resistor → LED anode → LED cathode → GND |
-| Green | D0 | GPIO16 | GPIO16 → 330Ω resistor → LED anode → LED cathode → GND |
-| Blue | D4 | GPIO2 | GPIO2 → 330Ω resistor → LED anode → LED cathode → GND |
-| White | D8 | GPIO15 | GPIO15 → 330Ω resistor → LED anode → LED cathode → GND |
-
-**Boot-Strapping Notes:**
-- **GPIO2 (Blue LED)** and **GPIO15 (White LED)** are boot-strapping pins. They must have correct logic levels at startup.
-- Blue LED (GPIO2): Should be HIGH or floating at boot. The firmware initializes it as an output set to LOW/HIGH depending on the state.
-- White LED (GPIO15): Must not be pulled HIGH during boot. Drive it LOW initially, or allow it to float. The firmware handles this by setting it LOW on startup and toggling it only via the alert manager.
-- If the ESP8266 fails to boot consistently, disable these LEDs in config.h:
-  ```c
-  #define ENABLE_LED_BLUE 0
-  #define ENABLE_LED_WHITE 0
-  ```
 
 ### Buzzer
 
@@ -85,31 +82,30 @@ Use **330Ω resistors** in series with each LED (bare 3-5mm LEDs). Connect the r
 ```
 NodeMCU ESP8266
 ├── 3V3 (3.3V power) → {OLED VCC, DHT11 VCC}
-├── GND → {OLED GND, DHT11 GND, LED cathodes, Buzzer GND}
+├── GND → {OLED GND, DHT11 GND, Buzzer GND}
 ├── D1 (GPIO5) → OLED SCL (I2C)
 ├── D2 (GPIO4) → OLED SDA (I2C)
+├── D3 (GPIO0) → FLASH Button (onboard, no wiring needed)
 ├── D5 (GPIO14) → DHT11 DATA
-├── D6 (GPIO12) → Buzzer positive (via driver if needed)
-├── D7 (GPIO13) → {330Ω resistor → Red LED anode}
-├── D0 (GPIO16) → {330Ω resistor → Green LED anode}
-├── D4 (GPIO2) → {330Ω resistor → Blue LED anode}
-└── D8 (GPIO15) → {330Ω resistor → White LED anode}
+└── D6 (GPIO12) → Buzzer positive (via driver if needed)
 ```
+
+**LEDs:** Removed (GPIO13, GPIO16, GPIO2, GPIO15 no longer used)
 
 ## Testing the Connections
 
 1. **OLED Test:** Upload firmware and check serial output. If the display doesn't show, verify I2C address.
 2. **DHT11 Test:** Monitor serial output. You should see temperature and humidity readings every 5 seconds.
-3. **LED Test:** Watch the LEDs during startup and operation. Red/Green/Blue should respond to inventory status. White should blink during Wi-Fi connection phases.
-4. **Buzzer Test:** Use the dashboard "Test Buzzer" button. You should hear 2 beeps if the buzzer is functional.
+3. **Button Test:** Press the FLASH button on the NodeMCU board. You should hear a buzzer beep and see the OLED display the selected item screen.
+4. **Buzzer Test:** Use the dashboard "Test Buzzer" button or press the FLASH button to trigger buzzer feedback. You should hear beeps.
 5. **Wi-Fi & mDNS:** Connect to the same Wi-Fi network. Access http://freshtrack.local or the ESP8266's IP address from your browser.
 
 ## Troubleshooting
 
 ### ESP8266 Won't Boot
-- Check GPIO2 and GPIO15 wiring. Remove LEDs from these pins if issues persist.
 - Ensure USB power supply is stable and provides ≥500 mA.
 - Try a different USB cable.
+- Check that no GPIO pins are shorted to ground.
 
 ### OLED Display Blank
 - Verify I2C address with an I2C scanner sketch.
@@ -127,7 +123,7 @@ NodeMCU ESP8266
 - If using a passive buzzer, ensure a transistor driver is in place.
 - Test with the dashboard button; the buzzer may also be muted via settings.
 
-### LEDs Always On/Off
-- Check resistor values (should be 330Ω).
-- Verify LED polarity (anode to resistor, cathode to GND).
-- For GPIO2/GPIO15, check the firmware boot logic.
+### Button Not Responding
+- Ensure the FLASH button on the board is accessible and not stuck.
+- Check firmware serial output to verify button presses are being detected.
+- If GPIO0 is damaged, the device may not respond to button presses.

@@ -9,15 +9,19 @@ http://<ESP8266_IP_ADDRESS>
 
 ## Authentication
 
-Write endpoints (POST, PUT, DELETE) require the `X-FreshTrack-Key` header:
+**For Local Network (Default):** All endpoints are accessible without authentication. The device is designed to operate on trusted local networks only and should NOT be exposed to the public internet.
+
+**Write endpoints (POST, PUT)** would require the `X-FreshTrack-Key` header in production:
 
 ```
 X-FreshTrack-Key: <api_key>
 ```
 
-GET endpoints are public (no authentication required).
+GET endpoints are always public (no authentication required).
 
 The API key is generated on first boot and stored in `settings.json`. Retrieve it from the device via SSH or use the dashboard settings page to view/regenerate it.
+
+**Security Note:** DELETE operations are not exposed via HTTP API. Item removal must be done through the web dashboard only.
 
 ## Response Format
 
@@ -136,47 +140,7 @@ Update an existing food item.
 }
 ```
 
----
-
-#### DELETE /api/foods/{id}
-
-Delete a food item.
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Food item deleted"
-}
-```
-
----
-
-#### POST /api/foods/{id}/consume
-
-Mark a food item as consumed.
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Item marked as consumed"
-}
-```
-
----
-
-#### POST /api/foods/{id}/discard
-
-Mark a food item as discarded.
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Item marked as discarded"
-}
-```
+(Include only fields to update; others remain unchanged)
 
 ---
 
@@ -600,6 +564,38 @@ if (!result.success) {
 **500 Server Error:**
 - Check serial monitor for firmware errors
 - Restart the device
+
+---
+
+## Security & Safety
+
+### Local Network Only
+- **Design:** FreshTrack is designed for trusted local networks only
+- **No HTTPS:** Traffic is unencrypted; use only on private Wi-Fi
+- **No Authentication (Local):** Authentication is disabled by default for local network operation
+- **Do NOT expose to public internet:** No firewall protection or cloud connectivity
+
+### API Safety
+- **Write endpoints disabled:** DELETE operations are not exposed via HTTP API
+- **Input validation:** All POST/PUT requests are validated server-side
+- **Rate limiting:** 20 write requests per 10 seconds per device
+- **Payload limits:**
+  - Inventory operations: 4096 bytes max
+  - Settings operations: 2048 bytes max
+  - Time sync: 256 bytes max
+
+### Data Privacy
+- **No external servers:** All data remains on the device
+- **No cloud upload:** Inventory and settings are never transmitted externally
+- **LittleFS storage:** Encrypted optional (not enabled by default)
+- **API key:** Generated on boot and stored locally; never shared
+
+### Recommended Security Practices
+1. **Keep on private Wi-Fi:** Use WPA2/WPA3 encrypted network
+2. **Change Wi-Fi credentials:** Modify default Wi-Fi SSID and password in `config.h` before deployment
+3. **Disable unused endpoints:** Remove unnecessary API routes if not needed
+4. **Use secure USB power:** Avoid untrusted USB ports
+5. **Physical security:** Protect the device from unauthorized access
 
 ---
 
