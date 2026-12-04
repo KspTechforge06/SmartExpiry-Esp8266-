@@ -84,7 +84,7 @@ function navigateTo(page) {
             updateDashboard();
             break;
         case 'inventory':
-            renderInventory();
+            loadFoods().then(() => renderInventory());
             break;
         case 'calendar':
             renderCalendar();
@@ -100,6 +100,8 @@ function navigateTo(page) {
 
 // ==== Dashboard ====
 async function updateDashboard() {
+    await loadFoods();  // Reload foods to get latest
+    
     const dashboard = await apiCall('/api/dashboard');
     if (!dashboard) return;
 
@@ -274,9 +276,25 @@ function setupAddFoodForm() {
     const form = document.getElementById('form-add-food');
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        
+        // Collect form data
         const formData = new FormData(form);
-        const data = Object.fromEntries(formData);
-        data.quantity = parseInt(data.quantity);
+        const data = {
+            name: formData.get('name'),
+            category: formData.get('category'),
+            quantity: parseInt(formData.get('quantity')),
+            unit: formData.get('unit'),
+            purchaseDate: formData.get('purchaseDate') || '',
+            expiryDate: formData.get('expiryDate'),
+            storageLocation: formData.get('storageLocation') || '',
+            notes: formData.get('notes') || ''
+        };
+
+        // Validate required fields
+        if (!data.name || !data.expiryDate) {
+            showToast('Please fill in all required fields', 'error');
+            return;
+        }
 
         const result = await apiCall('/api/foods', 'POST', data);
         if (result) {

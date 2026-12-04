@@ -19,6 +19,7 @@ enum OledScreen : uint8_t {
     OLED_ENVIRONMENT,
     OLED_ALERT,
     OLED_TIME_SYNC,
+    OLED_SELECTION,       // Button-selected item
     OLED_SCREEN_COUNT
 };
 

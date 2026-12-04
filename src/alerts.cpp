@@ -15,22 +15,11 @@ void AlertManager::begin() {
     pinMode(PIN_BUZZER, OUTPUT);
     digitalWrite(PIN_BUZZER, LOW);
 
-    // Setup LEDs
-    pinMode(PIN_LED_RED, OUTPUT);
-    pinMode(PIN_LED_GREEN, OUTPUT);
-    if (ENABLE_LED_BLUE) pinMode(PIN_LED_BLUE, OUTPUT);
-    if (ENABLE_LED_WHITE) pinMode(PIN_LED_WHITE, OUTPUT);
-
-    // Set all LEDs off initially
-    allLedsOff();
-
     _muted = false;
     _testing = false;
     _beepsRemaining = 0;
-    _whiteMode = 0;
-    _whiteToggle = 0;
 
-    Serial.println(F("[ALERTS] Initialized"));
+    Serial.println(F("[ALERTS] Initialized (buzzer only, no LEDs)"));
 }
 
 void AlertManager::loop() {
@@ -67,32 +56,6 @@ void AlertManager::loop() {
                     _lastPatternEnd = now;
                 }
             }
-        }
-    }
-
-    // ===== White LED blink (network status) =====
-    if (ENABLE_LED_WHITE) {
-        switch (_whiteMode) {
-            case 0:  // Off
-                _ledWrite(PIN_LED_WHITE, false);
-                break;
-            case 1:  // Solid on
-                _ledWrite(PIN_LED_WHITE, true);
-                break;
-            case 2:  // Fast blink (200ms on/off)
-                if ((now - _whiteToggle) >= 200) {
-                    _whiteState = !_whiteState;
-                    _ledWrite(PIN_LED_WHITE, _whiteState);
-                    _whiteToggle = now;
-                }
-                break;
-            case 3:  // Slow blink (500ms on/off)
-                if ((now - _whiteToggle) >= 500) {
-                    _whiteState = !_whiteState;
-                    _ledWrite(PIN_LED_WHITE, _whiteState);
-                    _whiteToggle = now;
-                }
-                break;
         }
     }
 }
@@ -147,32 +110,15 @@ void AlertManager::raiseExpiryAlert(const char* foodName, int16_t days, ExpirySt
 }
 
 void AlertManager::updateLeds(uint8_t severity, bool wifiState, bool apMode, bool wifiConnecting) {
-    // Red > Blue > Green (expiry severity)
-    // White shows Wi-Fi status
-    // All LEDs off if time invalid
-
-    // Update status LEDs based on severity
-    _ledWrite(PIN_LED_RED, severity >= 3);
-    _ledWrite(PIN_LED_BLUE, severity == 1 || severity == 2);
-    _ledWrite(PIN_LED_GREEN, severity == 0);
-
-    // Update white LED for network status
-    if (!wifiState && !apMode) {
-        _whiteMode = 0;  // Off, not connected
-    } else if (wifiConnecting) {
-        _whiteMode = 2;  // Fast blink
-    } else if (apMode) {
-        _whiteMode = 3;  // Slow blink
-    } else if (wifiState) {
-        _whiteMode = 1;  // Solid on
-    }
+    // LEDs removed - all functionality now button/buzzer based
+    (void)severity;
+    (void)wifiState;
+    (void)apMode;
+    (void)wifiConnecting;
 }
 
 void AlertManager::allLedsOff() {
-    _ledWrite(PIN_LED_RED, false);
-    _ledWrite(PIN_LED_GREEN, false);
-    if (ENABLE_LED_BLUE) _ledWrite(PIN_LED_BLUE, false);
-    if (ENABLE_LED_WHITE) _ledWrite(PIN_LED_WHITE, false);
+    // No LEDs to turn off
 }
 
 bool AlertManager::_inQuietHours() const {
@@ -195,12 +141,4 @@ bool AlertManager::_inQuietHours() const {
 void AlertManager::_buzzerSet(bool on) {
     if (!BUZZER_ENABLED) return;
     digitalWrite(PIN_BUZZER, on ? HIGH : LOW);
-}
-
-void AlertManager::_ledWrite(uint8_t pin, bool on) {
-    if (LED_ACTIVE_LOW) {
-        digitalWrite(pin, on ? LOW : HIGH);
-    } else {
-        digitalWrite(pin, on ? HIGH : LOW);
-    }
 }

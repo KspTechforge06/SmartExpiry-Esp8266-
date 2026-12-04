@@ -1,5 +1,5 @@
 /**
- * FreshTrack — Alerts: notification manager, buzzer patterns, LED indicators
+ * FreshTrack — Alerts: buzzer patterns only (no LEDs)
  */
 #ifndef ALERTS_H
 #define ALERTS_H
@@ -10,7 +10,7 @@
 class AlertManager {
 public:
     void begin();
-    void loop();   // non-blocking buzzer pattern engine + LED updates
+    void loop();   // non-blocking buzzer pattern engine
 
     // Buzzer
     void mute(bool m);
@@ -22,7 +22,7 @@ public:
     bool envAlertPending() const { return _envAlertPending; }
     void clearEnvAlert() { _envAlertPending = false; }
 
-    // LEDs (driven from systemSeverity)
+    // LEDs (kept for compatibility but no-op)
     void updateLeds(uint8_t severity, bool wifiState, bool apMode, bool wifiConnecting);
     void allLedsOff();
 
@@ -42,11 +42,6 @@ private:
 
     bool _inQuietHours() const;
     void _buzzerSet(bool on);
-    void _ledWrite(uint8_t pin, bool on);
-    // White LED blink state
-    uint8_t _whiteMode = 0;   // 0 off, 1 solid, 2 fast blink, 3 slow blink
-    uint32_t _whiteToggle = 0;
-    bool _whiteState = false;
 };
 
 extern AlertManager alerts;

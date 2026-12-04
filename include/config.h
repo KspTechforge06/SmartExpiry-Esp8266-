@@ -31,16 +31,9 @@
 #define PIN_BUZZER          12      // D6
 #define BUZZER_ENABLED      true    // Set false if buzzer draw exceeds safe GPIO limits
 
-// LEDs (boot-strapping pins D4/GPIO2 and D8/GPIO15 marked)
-#define PIN_LED_RED         13      // D7  (safe)
-#define PIN_LED_GREEN       16      // D0  (safe, no boot function, no PWM)
-#define PIN_LED_BLUE        2       // D4  (BOOT-STRAPPING: keep as output, active HIGH is fine on NodeMCU built-in)
-#define PIN_LED_WHITE       15      // D8  (BOOT-STRAPPING: must be LOW at boot; drive LOW init, blink via timer)
-#define LED_ACTIVE_LOW      false   // Bare LEDs wired through resistor to GND -> active HIGH
-
-// Optional LED disable flags if boot issues arise
-#define ENABLE_LED_BLUE     true
-#define ENABLE_LED_WHITE    true
+// Button for item selection/hover control
+#define PIN_BUTTON          0       // D3 (safe, pulled up internally)
+#define BUTTON_ACTIVE_LOW   true    // Ground the button to trigger
 
 // ---------------------------------------------------------------- Wi-Fi / network
 #define WIFI_CONNECT_TIMEOUT_MS   20000UL

@@ -1,0 +1,288 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                     🔧 FreshTrack Connectivity Diagnosis                    ║
+║                                                                              ║
+║ Device: ESP8266EX (MAC: 8c:4f:00:4b:d6:b4)                                 ║
+║ Date: 2026-12-05 00:54:58 IST                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+✅ DEVICE STATUS: RUNNING
+   • Firmware: Loaded (416 KB) ✓
+   • Sensors: Active (DHT11 reading 27.9°C, 60% humidity) ✓
+   • OLED: OK ✓
+   • Port: Connected (/dev/ttyUSB0) ✓
+
+⚠️  CURRENT ISSUE: Device in AP Mode (192.168.4.1)
+   • Device couldn't connect to Wi-Fi "ksp"
+   • Entered Access Point mode automatically
+   • Broadcasting: "FreshTrack" SSID
+   • Password: freshtrack123
+
+══════════════════════════════════════════════════════════════════════════════
+
+ROOT CAUSE:
+-----------
+Device attempted to connect to Wi-Fi network "ksp" with password "psk662006"
+but was unable to establish connection. After 20 seconds of trying, it
+automatically activated Access Point (AP) mode as a fallback.
+
+Possible reasons:
+  1. Router "ksp" not visible/not broadcasting
+  2. Wi-Fi credentials (password) incorrect
+  3. Router only has 5GHz band (ESP8266 needs 2.4GHz)
+  4. Wi-Fi interference or weak signal
+  5. Router has MAC filtering enabled
+
+══════════════════════════════════════════════════════════════════════════════
+
+🚀 IMMEDIATE STEPS (Choose One):
+
+OPTION A: Access via Device's Wi-Fi (Easiest - 1 minute)
+──────────────────────────────────────────────────────────
+
+This is the fastest way to test if device dashboard works:
+
+1. On your phone → Settings → Wi-Fi
+2. Look for SSID: "FreshTrack" (should appear in network list)
+3. Tap "FreshTrack" and connect
+4. Enter password: freshtrack123 (all lowercase)
+5. Wait for connection (should show "Connected" with Wi-Fi icon)
+6. Open any browser
+7. Type: http://192.168.4.1
+8. ✅ FreshTrack dashboard should load!
+
+   WHAT IF "FreshTrack" NOT VISIBLE ON PHONE?
+   → Device is stuck trying to connect to "ksp"
+   → Go to OPTION B below
+
+
+OPTION B: Fix Wi-Fi Credentials (Better - 5 minutes)
+─────────────────────────────────────────────────────
+
+This allows device to connect to your actual Wi-Fi network:
+
+STEP 1: Identify Your Router Name
+   • On phone → Settings → Wi-Fi
+   • Look at the network you normally connect to
+   • Write down the exact SSID (case matters!)
+   • Example: "Jio_WiFi" or "AIRTEL" or "HOME_WiFi_5G"
+
+STEP 2: Edit Device Credentials
+   On PC (where device is connected via USB):
+   
+   $ nano /home/ksp/Documents/smartExpirySystem/src/main.cpp
+
+STEP 3: Find Lines 31-32
+   Currently:
+      String wifiSsid = "ksp";        // ← This line
+      String wifiPass = "psk662006";  // ← This line
+
+STEP 4: Replace With Your Router Details
+   Change to:
+      String wifiSsid = "YOUR_ROUTER_NAME";      // ← your SSID
+      String wifiPass = "YOUR_WIFI_PASSWORD";    // ← your password
+
+   Example (if router is "Jio_WiFi" with password "home123"):
+      String wifiSsid = "Jio_WiFi";
+      String wifiPass = "home123";
+
+   ⚠️  IMPORTANT:
+      • SSID and password must EXACTLY match (case-sensitive)
+      • No spaces in variable names
+      • Password must be in quotes ""
+
+STEP 5: Save File
+   Press: Ctrl+X
+   Type: y
+   Press: Enter
+
+STEP 6: Recompile and Upload
+   $ cd /home/ksp/Documents/smartExpirySystem
+   $ pio run
+   $ pio run --target upload
+   
+   Wait for "SUCCESS" message
+
+STEP 7: Wait for Device Boot (20 seconds)
+   Device will restart and attempt to connect to your Wi-Fi
+
+STEP 8: Access Dashboard
+   Once connected, access via:
+   • http://freshtrack.local (mDNS)
+   • OR: http://<device_ip> (find IP from router settings)
+
+══════════════════════════════════════════════════════════════════════════════
+
+❓ TROUBLESHOOTING FAQ:
+
+Q1: "I see FreshTrack SSID on phone but can't access 192.168.4.1"
+────────────────────────────────────────────────────────────────
+A: Try these steps:
+   ✓ Are you DEFINITELY connected to "FreshTrack"? (not "ksp")
+     Check Wi-Fi icon shows connected to FreshTrack
+   
+   ✓ Restart phone's Wi-Fi:
+     Settings → Wi-Fi → Toggle OFF → wait 2s → Toggle ON
+   
+   ✓ Restart device:
+     Unplug USB from device → wait 5 seconds → plug back
+   
+   ✓ Clear browser cache:
+     Browser → Settings → Storage → Clear Data
+   
+   ✓ Try different browser (Chrome, Firefox, Safari)
+   
+   ✓ Disable VPN if you have one active
+   
+   ✓ Try alternate URLs:
+     - http://192.168.4.1:80
+     - http://192.168.4.1:8080
+     - 192.168.4.1 (without http://)
+   
+   If still doesn't work → Device web server issue (rare)
+   → Go to OPTION B to reflash firmware
+
+
+Q2: "I don't see FreshTrack SSID on my phone at all"
+──────────────────────────────────────────────────
+A: Device is stuck connecting to "ksp" and hasn't activated AP mode yet
+   
+   Follow OPTION B to fix Wi-Fi credentials:
+   • Either "ksp" doesn't exist on your network
+   • Or password "psk662006" is incorrect
+   • Or router has only 5GHz (needs 2.4GHz for ESP8266)
+
+
+Q3: "Device should connect to ksp but isn't"
+─────────────────────────────────────────────
+A: Check these router settings:
+   ✓ 2.4GHz band is ENABLED
+     ESP8266 cannot connect to 5GHz only networks
+     Check if router has separate "5G" SSID - avoid that!
+   
+   ✓ Wi-Fi is turned ON (not in airplane mode)
+   
+   ✓ SSID is broadcasting (not hidden)
+     If hidden, manually add SSID in device settings
+   
+   ✓ Password is correct
+     Double-check: capital letters, special characters, spaces
+   
+   ✓ No MAC filtering blocking device
+     In router settings, check if MAC filtering is ON
+     If ON, whitelist device MAC: 8c:4f:00:4b:d6:b4
+
+
+Q4: "Device is not responding, no Wi-Fi visible"
+────────────────────────────────────────────────
+A: Device may need restart:
+   
+   $ unplug USB from ESP8266
+   $ wait 5 seconds
+   $ plug USB back
+   $ wait 20 seconds
+   
+   Then check Wi-Fi list again
+
+
+Q5: "Everything seems stuck, nothing is happening"
+──────────────────────────────────────────────────
+A: Try fresh firmware upload:
+   
+   $ pio run --target erase
+   $ pio run
+   $ pio run --target upload
+   $ pio run --target uploadfs
+   
+   Wait 30 seconds then test again
+
+
+Q6: "Dashboard works but time says INVALID"
+─────────────────────────────────────────
+A: Normal! This means:
+   • Device can't reach NTP servers (no internet)
+   • Click "Device Settings" → "Sync Time" button
+   • Browser will send current time to device
+   • Time will then work normally
+
+
+Q7: "OLED display is blank"
+───────────────────────────
+A: Check OLED connections:
+   ✓ SDA → D2 (GPIO4)
+   ✓ SCL → D1 (GPIO5)
+   ✓ GND → Ground
+   ✓ VCC → 3.3V
+   
+   If still blank, verify I2C address (default 0x3C)
+   See docs/troubleshooting.md for I2C scanner
+
+
+Q8: "Buzzer not making sound"
+─────────────────────────────
+A: 
+   ✓ Verify GPIO12 (D6) wiring
+   ✓ Check if buzzer needs transistor driver
+     (if draws > 12 mA, needs 2N3904 transistor)
+   ✓ Test via dashboard: Device Settings → "Test Buzzer"
+   ✓ Check if buzzer is muted in settings
+
+══════════════════════════════════════════════════════════════════════════════
+
+📋 QUICK REFERENCE:
+
+Device Info:
+  Firmware:         v1.0.0
+  Status:           Running ✅
+  Uptime:           ~5 minutes
+  Chip:             ESP8266EX
+  MAC Address:      8c:4f:00:4b:d6:b4
+  USB Port:         /dev/ttyUSB0
+
+Default AP Mode:
+  SSID:             FreshTrack
+  Password:         freshtrack123
+  IP Address:       192.168.4.1
+  Gateway:          192.168.4.1
+  
+Station Mode (when connected to Wi-Fi):
+  Hostname:         freshtrack.local
+  mDNS:             freshtrack.local
+
+Sensors Status:
+  DHT11:            ✅ Working (27.9°C, 60% RH)
+  OLED:             ✅ OK
+  Buzzer:           ✅ Ready
+  LEDs:             ✅ Ready
+
+Wi-Fi Status:
+  "ksp" connection: ❌ Failed (caused AP mode)
+  SSID:             ksp
+  Password:         psk662006 (from src/main.cpp)
+  
+  To change:        Edit src/main.cpp lines 31-32
+
+══════════════════════════════════════════════════════════════════════════════
+
+📚 DOCUMENTATION:
+   Full guide:       /home/ksp/Documents/smartExpirySystem/WIFI_CONNECTIVITY_FIX.md
+   Hardware guide:   /home/ksp/Documents/smartExpirySystem/docs/wiring.md
+   Troubleshooting:  /home/ksp/Documents/smartExpirySystem/docs/troubleshooting.md
+
+🔗 GitHub Repository:
+   https://github.com/KspTechforge06/SmartExpiry-Esp8266-
+
+══════════════════════════════════════════════════════════════════════════════
+
+NEXT STEPS:
+───────────
+
+TRY OPTION A FIRST (simplest and fastest):
+  1. Phone → Settings → Wi-Fi
+  2. Find "FreshTrack" SSID
+  3. Connect with password: freshtrack123
+  4. Browser → http://192.168.4.1
+  5. Report back what you see! ✅
+
+If "FreshTrack" not visible → Follow OPTION B to fix Wi-Fi credentials
+
+═══════════════════════════════════════════════════════════════════════════════

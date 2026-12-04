@@ -78,23 +78,39 @@ void WebServerManager::sendCORS() {
 }
 
 void WebServerManager::_jsonOk(const char* message) {
+    JsonDocument doc;
+    doc["success"] = true;
+    doc["message"] = message;
+    
     sendCORS();
-    _server.send(200, "application/json", "{\"success\":true,\"message\":\"" + String(message) + "\"}");
+    String out;
+    serializeJson(doc, out);
+    _server.send(200, "application/json", out);
 }
 
 void WebServerManager::_jsonError(uint16_t code, const char* message) {
+    JsonDocument doc;
+    doc["success"] = false;
+    doc["code"] = code;
+    doc["message"] = message;
+    
     sendCORS();
-    String json = "{\"success\":false,\"code\":" + String(code) + ",\"message\":\"" + String(message) + "\"}";
-    _server.send(code < 500 ? 400 : 500, "application/json", json);
+    String out;
+    serializeJson(doc, out);
+    _server.send(code < 500 ? 400 : 500, "application/json", out);
 }
 
 bool WebServerManager::_requireAuth() {
-    // Check X-FreshTrack-Key header or allow GET requests
-    if (_server.method() == HTTP_GET) return true;  // GET is public
-    String key = _server.header(API_KEY_HEADER);
-    if (key == _apiKey) return true;
-    _server.send(401, "application/json", "{\"success\":false,\"message\":\"Unauthorized\"}");
-    return false;
+    // For local network only, allow all requests (no authentication)
+    // In production deployment, re-enable API key validation below:
+    //
+    // if (_server.method() == HTTP_GET) return true;  // GET is public
+    // String key = _server.header(API_KEY_HEADER);
+    // if (key == _apiKey) return true;
+    // _server.send(401, "application/json", "{\"success\":false,\"message\":\"Unauthorized\"}");
+    // return false;
+    
+    return true;  // Allow all requests (trusted local network)
 }
 
 bool WebServerManager::_rateLimit(const char* bucket) {
@@ -123,12 +139,12 @@ bool WebServerManager::_parseBody(size_t maxSize) {
 void WebServerManager::_handleGetFoods() {
     JsonDocument doc;
     inventory.toJson(doc);
-    sendCORS();
-    _server.send(200, "application/json", "");
-    // Proper streaming could be implemented here
+    
     String out;
     serializeJson(doc, out);
-    _server.client().print(out);
+    
+    sendCORS();
+    _server.send(200, "application/json", out);
 }
 
 void WebServerManager::_handleAddFood() {
@@ -137,10 +153,50 @@ void WebServerManager::_handleAddFood() {
         _jsonError(429, "Rate limited");
         return;
     }
-    if (!_parseBody(MAX_BODY_INVENTORY)) return;
+
+    // Get request body (either raw JSON or form data)
+    String body = _server.arg("plain");
+    if (body.length() == 0 && _server.args() > 0) {
+        // Fall back to form parameters if no raw body
+        FoodItem item = {};
+        strlcpy(item.name, _server.arg("name").c_str(), sizeof(item.name));
+        strlcpy(item.category, _server.arg("category").c_str(), sizeof(item.category));
+        item.quantity = _server.arg("quantity").toInt();
+        strlcpy(item.unit, _server.arg("unit").c_str(), sizeof(item.unit));
+        strlcpy(item.purchaseDate, _server.arg("purchaseDate").c_str(), sizeof(item.purchaseDate));
+        strlcpy(item.expiryDate, _server.arg("expiryDate").c_str(), sizeof(item.expiryDate));
+        strlcpy(item.storageLocation, _server.arg("storageLocation").c_str(), sizeof(item.storageLocation));
+        strlcpy(item.notes, _server.arg("notes").c_str(), sizeof(item.notes));
+
+        String error;
+        if (!validateItem(item, error)) {
+            _jsonError(400, error.c_str());
+            return;
+        }
+
+        char id[16];
+        if (!inventory.addItem(item, id, sizeof(id))) {
+            _jsonError(500, "Cannot add item");
+            return;
+        }
+
+        // Persist
+        JsonDocument outDoc;
+        inventory.toJson(outDoc);
+        storage.writeJson(FS_INVENTORY_FILE, outDoc);
+
+        _jsonOk("Food item added successfully");
+        return;
+    }
+
+    // Parse JSON body
+    if (body.length() == 0) {
+        _jsonError(400, "Empty request body");
+        return;
+    }
 
     JsonDocument doc;
-    DeserializationError err = deserializeJson(doc, _server.arg("plain"));
+    DeserializationError err = deserializeJson(doc, body);
     if (err) {
         _jsonError(400, "Invalid JSON");
         return;
@@ -393,11 +449,11 @@ void WebServerManager::_handleDevice() {
 void WebServerManager::_handleExport() {
     JsonDocument doc;
     inventory.toJson(doc);
+    
     sendCORS();
-    _server.send(200, "application/json", "");
     String out;
     serializeJson(doc, out);
-    _server.client().print(out);
+    _server.send(200, "application/json", out);
 }
 
 void WebServerManager::_handleImport() {

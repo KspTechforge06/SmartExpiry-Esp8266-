@@ -36,6 +36,7 @@ String wifiPass = "psk662006";
 void initWiFi();
 void wifiLoop();
 void printStats();
+void _handleButtonSelection();
 
 void setup() {
     Serial.begin(115200);
@@ -157,7 +158,69 @@ void loop() {
     displayMgr.loop();
     webServerManager.loop();
     printStats();
+    
+    // ===== Button handling for item selection =====
+    _handleButtonSelection();
 
     // Allow system to process Wi-Fi + interrupts
     yield();
+}
+
+void _handleButtonSelection() {
+    static uint32_t lastButtonPress = 0;
+    static int16_t currentItemIndex = 0;
+    static bool inSelectionMode = false;
+    
+    uint32_t now = millis();
+    bool btnPressed = sensors.isButtonPressed();
+    
+    // Debounce button press events (require 300ms gap between presses)
+    if (btnPressed && (now - lastButtonPress) > 300) {
+        lastButtonPress = now;
+        
+        // Enter/cycle selection mode
+        if (!inSelectionMode) {
+            inSelectionMode = true;
+            currentItemIndex = 0;
+        } else {
+            currentItemIndex++;
+        }
+        
+        // Get item at current index
+        uint16_t itemCount = inventory.activeCount();
+        if (itemCount == 0) {
+            sensors.setSelectedItemId(nullptr);
+            inSelectionMode = false;
+            alerts.playPattern(1, true);  // Single long beep for "no items"
+            return;
+        }
+        
+        // Wrap around if past last item
+        if (currentItemIndex >= itemCount) {
+            currentItemIndex = 0;
+        }
+        
+        // Find the Nth active item and select it
+        const FoodItem* item = nullptr;
+        uint16_t count = 0;
+        uint16_t totalItems = inventory.totalCount();
+        for (uint16_t i = 0; i < totalItems; i++) {
+            const FoodItem* candidate = inventory.getItemAt(i);
+            if (candidate && candidate->status == ITEM_ACTIVE) {
+                if (count == currentItemIndex) {
+                    item = candidate;
+                    break;
+                }
+                count++;
+            }
+        }
+        
+        if (item) {
+            sensors.setSelectedItemId(item->id);
+            displayMgr.setScreen(OLED_SELECTION);
+            
+            // Play buzzer pattern: 1 short beep + 1 long beep for confirmation
+            alerts.playPattern(1, false);  // Short beep
+        }
+    }
 }

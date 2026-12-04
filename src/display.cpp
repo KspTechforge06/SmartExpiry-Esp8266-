@@ -145,6 +145,27 @@ void DisplayManager::_render() {
             _oled.println(F("   To Sync Time"));
             break;
 
+        case OLED_SELECTION: {
+            _oled.println(F("SELECTED ITEM"));
+            _oled.println(F(""));
+            const char* selId = sensors.getSelectedItemId();
+            if (selId && selId[0] != '\0') {
+                const FoodItem* item = inventory.findItem(selId);
+                if (item) {
+                    _oled.printf("%-16s\n", item->name);
+                    _oled.printf("Exp: %s\n", item->expiryDate);
+                    int16_t days = 0;
+                    timeManager.daysRemaining(item->expiryDate, days);
+                    _oled.printf("Days: %d\n", days);
+                    _oled.println(F(""));
+                    _oled.println(F("[BTN to confirm]"));
+                }
+            } else {
+                _oled.println(F("No selection"));
+            }
+            break;
+        }
+
         default:
             _oled.println(F("Unknown screen"));
             break;

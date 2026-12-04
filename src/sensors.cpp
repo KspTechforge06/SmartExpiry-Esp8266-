@@ -20,7 +20,15 @@ void Sensors::begin() {
     _env.humWarn = HUMIDITY_WARN_DEFAULT;
     _env.tempExceeded = false;
     _env.humExceeded = false;
-    Serial.println(F("[SENSORS] DHT11 initialized"));
+    
+    // Button setup
+    pinMode(PIN_BUTTON, INPUT_PULLUP);
+    _buttonState = HIGH;
+    _buttonPressed = false;
+    _lastButtonMillis = 0;
+    _selectedItemId[0] = '\0';
+    
+    Serial.println(F("[SENSORS] DHT11 + Button initialized"));
 }
 
 void Sensors::loop() {
@@ -28,6 +36,9 @@ void Sensors::loop() {
     if ((now - _lastRead) >= INTERVAL_DHT_READ_MS) {
         forceRead();
     }
+    
+    // Update button state
+    _updateButton();
 }
 
 void Sensors::forceRead() {
@@ -59,4 +70,50 @@ void Sensors::forceRead() {
     _env.humExceeded = (h > _env.humWarn);
 
     Serial.printf_P(PSTR("[SENSORS] T=%.1f C, H=%.0f%%\n"), t, h);
+}
+
+void Sensors::_updateButton() {
+    uint32_t now = millis();
+    uint8_t reading = digitalRead(PIN_BUTTON);
+    
+    // Debounce: if pin reading changed, start debounce timer
+    if (reading != _lastButtonReading) {
+        _lastButtonMillis = now;
+    }
+    
+    // If stable for 20ms, update button state
+    if ((now - _lastButtonMillis) >= 20) {
+        if (reading != _buttonState) {
+            _buttonState = reading;
+            
+            // Button pressed (active LOW)
+            if (BUTTON_ACTIVE_LOW && _buttonState == LOW) {
+                _buttonPressed = true;
+                Serial.println(F("[SENSORS] Button pressed"));
+            }
+            // Button released
+            else if (BUTTON_ACTIVE_LOW && _buttonState == HIGH) {
+                _buttonPressed = false;
+                Serial.println(F("[SENSORS] Button released"));
+            }
+        }
+    }
+    
+    _lastButtonReading = reading;
+}
+
+bool Sensors::isButtonPressed() {
+    return _buttonPressed;
+}
+
+const char* Sensors::getSelectedItemId() const {
+    return _selectedItemId;
+}
+
+void Sensors::setSelectedItemId(const char* id) {
+    if (id) {
+        strlcpy(_selectedItemId, id, sizeof(_selectedItemId));
+    } else {
+        _selectedItemId[0] = '\0';
+    }
 }
