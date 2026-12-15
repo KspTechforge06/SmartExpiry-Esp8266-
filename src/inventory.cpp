@@ -160,10 +160,31 @@ void Inventory::markAlertSent(FoodItem& item, const char* alertKey) {
 
 void Inventory::computeStats(InventoryStats& stats, bool timeValid) const {
     memset(&stats, 0, sizeof(stats));
+    
     for (uint16_t i = 0; i < _count; i++) {
         const FoodItem& item = _items[i];
+        
+        // Count by status
         if (item.status == ITEM_ACTIVE) {
             stats.totalActive++;
+            
+            // If time is valid, calculate expiry stats
+            if (timeValid) {
+                int16_t days = 0;
+                if (timeManager.daysRemaining(item.expiryDate, days)) {
+                    if (days > 3) {
+                        stats.fresh++;
+                    } else if (days >= 2 && days <= 3) {
+                        stats.expiringSoon++;
+                    } else if (days == 1) {
+                        stats.urgent++;
+                    } else if (days == 0) {
+                        stats.expiresToday++;
+                    } else if (days < 0) {
+                        stats.expired++;
+                    }
+                }
+            }
         } else if (item.status == ITEM_CONSUMED) {
             stats.consumedAllTime++;
         } else if (item.status == ITEM_DISCARDED) {
