@@ -37,6 +37,10 @@ void WebServerManager::begin() {
     _server.on("/api/foods", HTTP_GET, [this]() { _handleGetFoods(); });
     _server.on("/api/foods", HTTP_POST, [this]() { _handleAddFood(); });
     _server.on("/api/foods", HTTP_PUT, [this]() { _handleUpdateFood(); });
+    _server.on("/api/foods", HTTP_DELETE, [this]() { _handleDeleteFood(); });
+    
+    // Handle DELETE /api/foods/{id} - must be registered after base /api/foods
+    _server.on("/api/foods/*", HTTP_DELETE, [this]() { _handleDeleteFood(); });
     _server.on("/api/dashboard", HTTP_GET, [this]() { _handleDashboard(); });
     _server.on("/api/sensors", HTTP_GET, [this]() { _handleSensors(); });
     _server.on("/api/notifications", HTTP_GET, [this]() { _handleGetNotifications(); });
@@ -268,7 +272,29 @@ void WebServerManager::_handleDeleteFood() {
         _jsonError(429, "Rate limited");
         return;
     }
-    _jsonError(501, "DELETE via POST not implemented; use query param");
+
+    // Get the ID from the URL path: /api/foods/{id}
+    String uri = _server.uri();
+    String id = uri.substring(11);  // Remove "/api/foods/"
+    
+    if (id.length() == 0) {
+        _jsonError(400, "ID required");
+        return;
+    }
+
+    // Remove the item from inventory
+    if (!inventory.removeItem(id.c_str())) {
+        _jsonError(404, "Item not found");
+        return;
+    }
+
+    // Persist the change
+    JsonDocument outDoc;
+    inventory.toJson(outDoc);
+    storage.writeJson(FS_INVENTORY_FILE, outDoc);
+
+    sendCORS();
+    _jsonOk("Food item deleted");
 }
 
 void WebServerManager::_handleConsumeFood() {
