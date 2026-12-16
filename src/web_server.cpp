@@ -39,8 +39,8 @@ void WebServerManager::begin() {
     _server.on("/api/foods", HTTP_PUT, [this]() { _handleUpdateFood(); });
     _server.on("/api/foods", HTTP_DELETE, [this]() { _handleDeleteFood(); });
     
-    // Handle DELETE /api/foods/{id} - must be registered after base /api/foods
-    _server.on("/api/foods/*", HTTP_DELETE, [this]() { _handleDeleteFood(); });
+    // Note: ESP8266WebServer doesn't support wildcards in routes
+    // DELETE with ID will be handled by checking URI in onNotFound
     _server.on("/api/dashboard", HTTP_GET, [this]() { _handleDashboard(); });
     _server.on("/api/sensors", HTTP_GET, [this]() { _handleSensors(); });
     _server.on("/api/notifications", HTTP_GET, [this]() { _handleGetNotifications(); });
@@ -494,6 +494,14 @@ void WebServerManager::_handleRestart() {
 }
 
 void WebServerManager::_handleNotFound() {
+    // Check if this is a DELETE request to /api/foods/{id}
+    String uri = _server.uri();
+    if (_server.method() == HTTP_DELETE && uri.startsWith("/api/foods/")) {
+        _handleDeleteFood();
+        return;
+    }
+    
+    sendCORS();
     _server.send(404, "application/json", "{\"success\":false,\"message\":\"Not found\"}");
 }
 
